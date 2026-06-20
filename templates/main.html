@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+</head>
+        <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fomantic-ui@2.9.4/dist/semantic.min.css">
+        <script src="https://cdn.jsdelivr.net/npm/fomantic-ui@2.9.4/dist/semantic.min.js"></script>
+<body>
+
+        <h1> Some git repositories </h1>
+
+        <div class="ui middle aligned divided list" style="max-width: 600px;">
+                {% for repo in repositories %}
+                <div class="item">
+                        <div class="right floated content">
+                                <div class="ui basic label">
+                                        <i class="history icon"></i> {{ repo.commit_count }} commits
+                                </div>
+                        </div>
+                        <i class="large code branch icon blue"></i>
+                        <div class="content">
+                                <a class="header">{{ repo.path }}</a>
+                        </div>
+                </div>
+                {% endfor %}
+        </div>
+
+</body>
+</html>
