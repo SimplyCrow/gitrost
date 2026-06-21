@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+</head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fomantic-ui@2.9.4/dist/semantic.min.css"> <script src="https://cdn.jsdelivr.net/npm/fomantic-ui@2.9.4/dist/semantic.min.js"></script>
+<body>
+
+        <div class="ui container" style="margin-top: 50px; max-width: 600px;">
+                <h1 class="ui header diving">
+                        {{ repository.owner }}/{{ repository.repository }}
+                </h1>
+
+                <div class="ui segment">
+                        <div class="ui divided list">
+                                {% for file in tree %}
+                                <div class="item">
+                                        <div class="ui content">
+                                                <a href="/{{ repository.owner }}/{{ repository.repository }}/tree/{{ repository.branch }}/{{ path }}{{ file }}">{{ file }}</a>
+                                        </div class="ui content">
+                                </div>
+                                {% endfor %}
+                        </div>
+                </div>
+        </div>
+</body>
+</html>
