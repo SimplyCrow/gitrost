@@ -16,12 +16,12 @@
                 <div class="item">
                         <div class="right floated content">
                                 <div class="ui basic label">
-                                        <i class="history icon"></i> {{ repo.commit_count }} commits
+                                        <i class="history icon"></i> <a href="{{ repo.owner }}/{{ repo.repository }}/commits">{{ repo.commit_count }} commits</a>
                                 </div>
                         </div>
                         <i class="large code branch icon blue"></i>
                         <div class="content">
-                                <a class="header" href="{{ repo.owner }}/{{ repo.repository }}">{{ repo.path }}</a>
+                                <a class="header" href="{{ repo.owner }}/{{ repo.repository }}">{{ repo.owner }}/{{ repo.repository }}</a>
                         </div>
                 </div>
                 {% endfor %}
