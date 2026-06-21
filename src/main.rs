@@ -65,6 +65,7 @@ struct RepoTemplate<'a>
 {
     path: String,
     repository: &'a Repository,
+    branches: Vec<String>,
     tree: Vec<String>,
 }
 
@@ -78,11 +79,11 @@ fn get_commit_count(path: &std::path::Path) -> Option<usize>
     Some(walk.count())
 }
 
-fn get_tree(path: &std::path::Path) -> Option<Vec<String>>
+fn get_tree(path: &std::path::Path, branch: &String) -> Option<Vec<String>>
 {
     let repo = git2::Repository::open(path).ok()?;
-    let head = repo.head().ok()?;
-    let head_tree = head.peel_to_tree().ok()?;
+    let branch = repo.find_branch(branch, git2::BranchType::Local).ok()?;
+    let head_tree = branch.get().peel_to_tree().ok()?;
 
     let mut tree = Vec::new();
     for element in head_tree.iter() {
@@ -97,15 +98,15 @@ fn get_tree(path: &std::path::Path) -> Option<Vec<String>>
     Some(tree)
 }
 
-fn is_path_file(git_path: &std::path::Path, file_path: &std::path::Path) -> Option<bool>
+fn is_path_file(git_path: &std::path::Path, branch: &String, file_path: &std::path::Path) -> Option<bool>
 {
     if file_path.as_os_str().is_empty() {
         return None;
     }
 
     let repo = git2::Repository::open(git_path).ok()?;
-    let head = repo.head().ok()?;
-    let head_tree = head.peel_to_tree().ok()?;
+    let branch = repo.find_branch(branch, git2::BranchType::Local).ok()?;
+    let head_tree = branch.get().peel_to_tree().ok()?;
     let path_item_res = head_tree.get_path(file_path);
 
     if !path_item_res.is_ok() {
@@ -120,15 +121,15 @@ fn is_path_file(git_path: &std::path::Path, file_path: &std::path::Path) -> Opti
     None
 }
 
-fn get_file_content(git_path: &std::path::Path, file_path: &std::path::Path) -> Option<String>
+fn get_file_content(git_path: &std::path::Path, branch: &String, file_path: &std::path::Path) -> Option<String>
 {
     if file_path.as_os_str().is_empty() {
         return None;
     }
 
     let repo = git2::Repository::open(git_path).ok()?;
-    let head = repo.head().ok()?;
-    let head_tree = head.peel_to_tree().ok()?;
+    let branch = repo.find_branch(branch, git2::BranchType::Local).ok()?;
+    let head_tree = branch.get().peel_to_tree().ok()?;
     let path_item_res = head_tree.get_path(file_path);
 
     if !path_item_res.is_ok() {
@@ -144,15 +145,15 @@ fn get_file_content(git_path: &std::path::Path, file_path: &std::path::Path) -> 
     None
 }
 
-fn get_tree_path(git_path: &std::path::Path, file_path: &std::path::Path) -> Option<Vec<String>>
+fn get_tree_path(git_path: &std::path::Path, branch: &String, file_path: &std::path::Path) -> Option<Vec<String>>
 {
     if file_path.as_os_str().is_empty() {
-        return get_tree(git_path);
+        return get_tree(git_path, branch);
     }
 
     let repo = git2::Repository::open(git_path).ok()?;
-    let head = repo.head().ok()?;
-    let head_tree = head.peel_to_tree().ok()?;
+    let branch = repo.find_branch(branch, git2::BranchType::Local).ok()?;
+    let head_tree = branch.get().peel_to_tree().ok()?;
     let path_item_res = head_tree.get_path(file_path);
 
     if !path_item_res.is_ok() {
@@ -177,6 +178,19 @@ fn get_tree_path(git_path: &std::path::Path, file_path: &std::path::Path) -> Opt
         }
     }
     Some(tree)
+}
+
+fn get_branches(git_path: &std::path::Path) -> Option<Vec<String>>
+{
+    let repo = git2::Repository::open(git_path).ok()?;
+    let mut branches = Vec::new();
+    for element in repo.branches(Some(git2::BranchType::Local)).ok()? {
+        let element = element.ok()?.0;
+        if let Ok(name) = element.name() {
+            branches.push(name?.to_string());
+        }
+    }
+    Some(branches)
 }
 
 fn get_repository_name(path: &std::path::PathBuf) -> Option<&str>
@@ -225,10 +239,14 @@ async fn get_repo(
     let repositories = state.repositories.read().unwrap();
     let repository = repositories.iter().find(|&r| r.owner == author && r.repository == repository);
     if let Some(repository) = repository {
-        if let Some(tree) = get_tree(&std::path::Path::new(&repository.path)) {
-            let mut template = RepoTemplate { path: "".to_string(), repository: repository, tree: tree };
-            if let Ok(html) = template.render() {
-                Html(html).into_response()
+        if let Some(tree) = get_tree(&std::path::Path::new(&repository.path), &"main".to_string()) {
+            if let Some(branches) = get_branches(&std::path::Path::new(&repository.path)) {
+                let template = RepoTemplate { path: "".to_string(), repository: repository, branches: branches, tree: tree };
+                if let Ok(html) = template.render() {
+                    Html(html).into_response()
+                } else {
+                    Html(format!("Somebody fucked up, and it is me 4")).into_response()
+                }
             } else {
                 Html(format!("Somebody fucked up, and it is me 3")).into_response()
             }
@@ -255,15 +273,20 @@ async fn get_repo_tree(
     }
 
     let repositories = state.repositories.read().unwrap();
-    let repository = repositories.iter().find(|&r| r.owner == author && r.repository == repository);
-    if let Some(repository) = repository {
-        if is_path_file(&std::path::Path::new(&repository.path), &std::path::Path::new(&path)).is_some() {
-            let content = get_file_content(&std::path::Path::new(&repository.path), &std::path::Path::new(&path)).unwrap_or("Could not open file".to_string());
-            Html(format!("<!DOCTYPE html><html><head></head><body><pre>{}</pre></body</html>", content)).into_response()
-        } else if let Some(tree) = get_tree_path(&std::path::Path::new(&repository.path), &std::path::Path::new(&path)) {
-            let mut template = RepoTemplate { path: path.to_string(), repository: repository, tree: tree };
-            if let Ok(html) = template.render() {
-                Html(html).into_response()
+    let repository = repositories.iter().find(|&r| r.owner == author && r.repository == repository).map(|r| r.clone());
+    if let Some(mut repository) = repository {
+        if let Some(branches) = get_branches(&std::path::Path::new(&repository.path)) {
+            repository.branch = branch.to_string();
+            if is_path_file(&std::path::Path::new(&repository.path), &repository.branch, &std::path::Path::new(&path)).is_some() {
+                let content = get_file_content(&std::path::Path::new(&repository.path), &repository.branch, &std::path::Path::new(&path)).unwrap_or("Could not open file".to_string());
+                Html(format!("<!DOCTYPE html><html><head></head><body><pre>{}</pre></body</html>", content)).into_response()
+            } else if let Some(tree) = get_tree_path(&std::path::Path::new(&repository.path), &repository.branch, &std::path::Path::new(&path)) {
+                let template = RepoTemplate { path: "".to_string(), repository: &repository, branches: branches, tree: tree };
+                if let Ok(html) = template.render() {
+                    Html(html).into_response()
+                } else {
+                    Html(format!("Somebody fucked up, and it is me 4")).into_response()
+                }
             } else {
                 Html(format!("Somebody fucked up, and it is me 3")).into_response()
             }

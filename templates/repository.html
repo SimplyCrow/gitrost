@@ -13,6 +13,16 @@
                         {{ repository.owner }}/{{ repository.repository }}
                 </h1>
 
+                <select id="branch-select" class="ui selection dropdown" onchange="changeBranch()">
+                        {% for branch in branches %}
+                        <option value="{{ branch }}"
+                        {% if branch == &repository.branch %}
+                                selected
+                        {% endif %}
+                        >{{ branch }}</option>
+                        {% endfor %}
+                </select>
+
                 <div class="ui segment">
                         <div class="ui divided list">
                                 {% for file in tree %}
@@ -25,5 +35,13 @@
                         </div>
                 </div>
         </div>
+
+        <script>
+                function changeBranch() {
+                        const selectEl = document.getElementById('branch-select');
+                        const newBranch = selectEl.value;
+                        window.location.href = `/{{ repository.owner }}/{{ repository.repository }}/tree/${newBranch}`;
+                }
+        </script>
 </body>
 </html>
