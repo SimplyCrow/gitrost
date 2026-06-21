@@ -492,6 +492,8 @@ async fn main()
                 } else {
                     println!("Error at Path {}", count);
                 }
+            } else {
+                println!("Could not get commit count {}", directory.display());
             }
         }
     }
@@ -500,19 +502,20 @@ async fn main()
         repositories: RwLock::new(repositories),
     });
 
-     let app = Router::new()
-         .route("/",      get(get_index))
-         .route("/{author}/{repository}", get(get_repo))
-         .route("/{author}/{repository}/", get(get_repo))
-         .route("/{author}/{repository}/tree", get(get_repo))
-         .route("/{author}/{repository}/tree/", get(get_repo))
-         .route("/{author}/{repository}/tree/{*tail}", get(get_repo_tree))
-         .route("/{author}/{repository}/commits", get(get_main_repo_commits))
-         .route("/{author}/{repository}/commits/", get(get_main_repo_commits))
-         .route("/{author}/{repository}/commits/{branch}", get(get_repo_commits))
-         .route("/{author}/{repository}/commits/{branch}/", get(get_repo_commits))
-         .fallback(get_file)
-         .with_state(shared_state);
-     let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
-     axum::serve(listener, app).await.unwrap();
+    let app = Router::new()
+        .route("/",      get(get_index))
+        .route("/{author}/{repository}", get(get_repo))
+        .route("/{author}/{repository}/", get(get_repo))
+        .route("/{author}/{repository}/tree", get(get_repo))
+        .route("/{author}/{repository}/tree/", get(get_repo))
+        .route("/{author}/{repository}/tree/{*tail}", get(get_repo_tree))
+        .route("/{author}/{repository}/commits", get(get_main_repo_commits))
+        .route("/{author}/{repository}/commits/", get(get_main_repo_commits))
+        .route("/{author}/{repository}/commits/{branch}", get(get_repo_commits))
+        .route("/{author}/{repository}/commits/{branch}/", get(get_repo_commits))
+        .fallback(get_file)
+        .with_state(shared_state);
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await.unwrap();
+    println!("Lisiting at port 3000");
+    axum::serve(listener, app).await.unwrap();
 }

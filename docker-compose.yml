@@ -1,0 +1,8 @@
+services:
+  gitrost:
+    build: "."
+    ports:
+      - "3000:3000"
+    volumes:
+      - /home/simply/dev/adventure:/home/simply/dev/adventure:ro
+    restart: unless-stopped
